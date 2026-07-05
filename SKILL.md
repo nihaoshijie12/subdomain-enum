@@ -19,7 +19,7 @@ allowed-tools: Bash, Read, Write, Glob
 |------|------|------|
 | `target.com` | 目标域名（必须） | `/subdomain-enum example.com` |
 | `--deep` | 深度模式，触发 C二阶字典生成 | `/subdomain-enum example.com --deep` |
-| `--output <path>` | 指定报告输出路径（可选） | `/subdomain-enum example.com --output ./report.md` |
+| `--output <path>` | 指定报告输出路径（可选，不指定则交互式询问） | `/subdomain-enum example.com --output ./report.md` |
 
 ---
 
@@ -142,6 +142,29 @@ Phase 4: B字典扩展（~15分钟+）
   □ B字典（OneForAll/SecLists，~15分钟+）
   □ C二阶字典（--deep，基于已发现结果生成）
 ```
+
+### 输出路径选择（Phase 1.5）
+
+在选择扫描模式后，如果用户未通过 `--output` 参数指定报告路径，则询问：
+
+```
+报告保存到哪里？
+1. 默认路径（{domain}_subdomain_report.md）
+2. 自定义路径
+
+请选择 [1]: 
+```
+
+**交互逻辑**：
+- 用户直接回车或输入 `1` → 使用默认路径 `{domain}_subdomain_report.md`
+- 用户输入 `2` → 进一步询问：
+  ```
+  请输入报告保存路径（如 ./reports/scan.md）:
+  ```
+  用户输入完整路径后确认
+- 路径校验：检查目录是否存在，不存在则提示用户确认是否创建
+
+---
 
 ### C二阶字典生成（--deep 模式）
 
@@ -362,6 +385,13 @@ Phase 1: 选择扫描模式（用户交互）
       ├── 模式4: 全量扫描（~30分钟+）- 深度 + B字典
       └── 模式5: 自定义选择 - 手动选择字典层
 
+Phase 1.5: 输出路径（用户交互）
+  └── 询问用户报告保存位置：
+      ├── 选项1: 使用默认路径（{domain}_subdomain_report.md）
+      └── 选项2: 自定义路径（用户输入完整路径，如 ./reports/scan.md）
+  └── 如果用户未通过 --output 参数指定路径，则执行此交互
+  └── 如果用户已通过 --output 指定路径，跳过此步骤
+
 Phase 2: 执行爆破（根据用户选择）
   ├── 模式1: 仅 A字典
   │   └── $KSUBDOMAIN_PATH enum -d target.com -f dict/top5000.txt -b 5m --wild-filter-mode basic -o a_result.json --oy json
@@ -402,7 +432,8 @@ Phase 6: HTTP 验证
 
 Phase 7: 生成报告
   └── bash scripts/report_gen.sh target.com final.json http_result.json [output_path]
-      ├── 如果用户指定了 --output，使用用户指定的路径
+      ├── 如果用户通过 --output 参数指定了路径，使用该路径
+      ├── 如果用户在 Phase 1.5 交互中选择了自定义路径，使用该路径
       └── 否则使用默认路径: {domain}_subdomain_report.md
 
 Phase 8: 输出
